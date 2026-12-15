@@ -1,0 +1,316 @@
+{
+  "name": "06 — AI Inbound Lead Qualifier (Notion + Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 06 — AI Inbound Lead Qualifier (Notion + Hot Lead Slack Alert)\n\n1. Point your Webflow / Tally / Typeform webhook to `/inbound-lead`.\n2. Connect **OpenAI API** credentials.\n3. Replace `YOUR_NOTION_DATABASE_ID` (properties: `Email`, `Company`, `Score`, `Tier`, `Summary`).\n4. Replace `YOUR_SLACK_CHANNEL` — leads scoring >= 7 trigger an instant Hot Lead ping.",
+        "height": 260,
+        "width": 460,
+        "color": 5
+      },
+      "id": "5bf3e13d-9a39-50ae-9cae-ca72dd2e27a8",
+      "name": "Setup & Credentials Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "258ec068-94fe-51e9-8df3-b4aa8c63afed",
+      "name": "Webhook (Inbound Lead Form)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        380
+      ],
+      "webhookId": "7778541f-1ba8-5a03-ab85-48b24b2aab8c"
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a B2B sales qualifier. Score this inbound lead from 1 to 10 based on budget fit, urgency, and clarity of need. Return strict JSON: { name, email, company, score (integer 1-10), tier ('Hot'|'Warm'|'Cold'), pain_point, recommended_angle, summary }."
+            },
+            {
+              "role": "user",
+              "content": "=Lead submission:\n{{ JSON.stringify($json.body || $json) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "34c4db0f-a944-5394-9083-c837d55767bd",
+      "name": "OpenAI Score & Qualify Lead",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        380
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json.message?.content ?? $input.first().json;\nlet p = {};\ntry { p = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { p = { score: 5, tier: 'Warm', summary: 'Parse fallback' }; }\nconst score = Math.min(10, Math.max(1, Number(p.score || 5)));\nreturn [{\n  json: {\n    name: p.name || 'Unknown Lead',\n    email: p.email || 'no-email@example.com',\n    company: p.company || 'Unknown Co',\n    score,\n    tier: p.tier || (score >= 7 ? 'Hot' : score >= 4 ? 'Warm' : 'Cold'),\n    pain_point: p.pain_point || '',\n    recommended_angle: p.recommended_angle || '',\n    summary: p.summary || ''\n  }\n}];"
+      },
+      "id": "d870108f-3318-5d9a-af54-f04664f24c24",
+      "name": "Parse Lead Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $json.name + ' (' + $json.company + ')' }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Email|email",
+              "emailValue": "={{ $json.email }}"
+            },
+            {
+              "key": "Company|rich_text",
+              "textContent": "={{ $json.company }}"
+            },
+            {
+              "key": "Score|number",
+              "numberValue": "={{ $json.score }}"
+            },
+            {
+              "key": "Tier|select",
+              "selectValue": "={{ $json.tier }}"
+            },
+            {
+              "key": "Summary|rich_text",
+              "textContent": "={{ $json.summary }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "877159a6-2fc1-53d5-8e43-b87078daa47a",
+      "name": "Create Lead in Notion CRM",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_NOTION_CREDENTIAL_ID",
+          "name": "Notion Integration (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "9f9ce119-9f5e-5876-8d03-1371aa7662b7",
+              "leftValue": "={{ $('Parse Lead Score').item.json.score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "22be7c21-baae-5e03-928b-b825bc88ac25",
+      "name": "IF Hot Lead (Score >= 7)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL",
+          "mode": "name"
+        },
+        "text": "=*HOT LEAD ALERT ({{ $('Parse Lead Score').item.json.score }}/10)*\n• *Name:* {{ $('Parse Lead Score').item.json.name }} — {{ $('Parse Lead Score').item.json.company }}\n• *Email:* {{ $('Parse Lead Score').item.json.email }}\n• *Pain Point:* {{ $('Parse Lead Score').item.json.pain_point }}\n• *Angle:* {{ $('Parse Lead Score').item.json.recommended_angle }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "ed6ee9aa-0ecb-5e1d-8908-cbdb25357a8a",
+      "name": "Slack Hot Lead Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        280
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot Token (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'qualified', score: $('Parse Lead Score').item.json.score, tier: $('Parse Lead Score').item.json.tier }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "82287bc8-89fc-5b90-aaff-c20b1705a1bf",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        380
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook (Inbound Lead Form)": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Score & Qualify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Score & Qualify Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse Lead Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lead Score": {
+      "main": [
+        [
+          {
+            "node": "Create Lead in Notion CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead in Notion CRM": {
+      "main": [
+        [
+          {
+            "node": "IF Hot Lead (Score >= 7)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Hot Lead (Score >= 7)": {
+      "main": [
+        [
+          {
+            "node": "Slack Hot Lead Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Hot Lead Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "62d78b5c-65e6-51a2-9f15-814a9f8c1d90",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "luna-microsystem-n8n-pack"
+  },
+  "tags": [
+    {
+      "name": "Luna Microsystem"
+    },
+    {
+      "name": "LeadGen & Sales"
+    }
+  ]
+}

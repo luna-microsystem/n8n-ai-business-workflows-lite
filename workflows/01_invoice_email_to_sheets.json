@@ -1,0 +1,279 @@
+{
+  "name": "01 — Invoice Email to Google Sheets & Slack (AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 — Invoice Email to Google Sheets & Slack (AI)\n\n1. Connect IMAP Email credentials in **Email Trigger (IMAP)**.\n2. Connect **OpenAI API** credentials (`gpt-4o-mini`).\n3. Replace `YOUR_SHEET_ID` in **Append to Google Sheets** (columns: `Invoice_No`, `Vendor`, `Invoice_Date`, `Due_Date`, `Subtotal`, `Tax`, `Total`, `Currency`, `Summary`, `Processed_At`).\n4. Replace `YOUR_SLACK_CHANNEL` in **Slack Finance Alert**.",
+        "height": 260,
+        "width": 460,
+        "color": 5
+      },
+      "id": "3576e293-19b7-5369-9993-f8fef32e657a",
+      "name": "Setup & Credentials Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "options": {}
+      },
+      "id": "33591f4e-8fc1-5e77-923b-8279d2811269",
+      "name": "Email Trigger (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        220,
+        380
+      ],
+      "credentials": {
+        "imap": {
+          "id": "YOUR_IMAP_CREDENTIAL_ID",
+          "name": "IMAP Email (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "598881cb-7ff2-5ecc-a376-fa2bc42862ef",
+              "leftValue": "={{ ($json.subject || '') + ' ' + ($json.text || '') }}",
+              "rightValue": "invoice|receipt|bill|facture",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "f6a43a63-b42f-5bf0-9cd5-1c434684614c",
+      "name": "IF Invoice Email",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        460,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a precise accounting assistant. Extract invoice metadata from the email text and return strict JSON with keys: invoice_number, vendor_name, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or empty), subtotal (number), tax_amount (number), total_amount (number), currency (3-letter code), summary (short description)."
+            },
+            {
+              "role": "user",
+              "content": "=Subject: {{ $json.subject }}\nFrom: {{ $json.from }}\nBody:\n{{ ($json.text || $json.html || '').slice(0, 4000) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "f1b56784-dba8-52a3-aa84-9f7c4c143914",
+      "name": "OpenAI Extract Invoice Fields",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        360
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nreturn items.map(item => {\n  const raw = item.json.message?.content ?? item.json.text ?? item.json;\n  let parsed = {};\n  try {\n    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;\n  } catch (e) {\n    parsed = { vendor_name: 'Unknown', total_amount: 0, summary: 'Parse error - review email' };\n  }\n  return {\n    json: {\n      invoice_number: parsed.invoice_number || 'N/A',\n      vendor_name: parsed.vendor_name || 'Unknown Vendor',\n      invoice_date: parsed.invoice_date || new Date().toISOString().slice(0, 10),\n      due_date: parsed.due_date || '',\n      subtotal: Number(parsed.subtotal || 0),\n      tax_amount: Number(parsed.tax_amount || 0),\n      total_amount: Number(parsed.total_amount || 0),\n      currency: (parsed.currency || 'USD').toUpperCase(),\n      summary: parsed.summary || '',\n      processed_at: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "3620650d-ec27-5655-a470-7a56e0d4c6b0",
+      "name": "Parse & Normalize Invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_No": "={{ $json.invoice_number }}",
+            "Vendor": "={{ $json.vendor_name }}",
+            "Invoice_Date": "={{ $json.invoice_date }}",
+            "Due_Date": "={{ $json.due_date }}",
+            "Subtotal": "={{ $json.subtotal }}",
+            "Tax": "={{ $json.tax_amount }}",
+            "Total": "={{ $json.total_amount }}",
+            "Currency": "={{ $json.currency }}",
+            "Summary": "={{ $json.summary }}",
+            "Processed_At": "={{ $json.processed_at }}"
+          }
+        }
+      },
+      "id": "0806a272-e597-5c9e-bc8e-ac28bd28a4e4",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1240,
+        360
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2 (Replace Me)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL",
+          "mode": "name"
+        },
+        "text": "=*New Invoice Logged*\n• *Vendor:* {{ $json.vendor_name }}\n• *Invoice #:* {{ $json.invoice_number }}\n• *Amount:* {{ $json.total_amount }} {{ $json.currency }}\n• *Due:* {{ $json.due_date || 'Upon receipt' }}\n• *Notes:* {{ $json.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "d6fd55f2-7440-5452-901a-dacda4f1b5bc",
+      "name": "Slack Finance Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        360
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot Token (Replace Me)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "IF Invoice Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Invoice Email": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Extract Invoice Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Extract Invoice Fields": {
+      "main": [
+        [
+          {
+            "node": "Parse & Normalize Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Normalize Invoice": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Slack Finance Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "ad98a3a8-5cc8-55db-89f3-b30bd5a98c81",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "luna-microsystem-n8n-pack"
+  },
+  "tags": [
+    {
+      "name": "Luna Microsystem"
+    },
+    {
+      "name": "Finance Ops"
+    }
+  ]
+}
