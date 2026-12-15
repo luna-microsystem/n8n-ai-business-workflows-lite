@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n8n AI &amp; Boring Business Workflows (Free Lite) — Luna Microsystem</title>
+  <meta name="description" content="Free plug-and-play n8n v1.x+ AI business automation workflows + interactive ROI & GPT-4o-mini cost calculator by Haruto Satoki (Luna Microsystem)." />
+  <style>
+    :root {
+      --navy: #0F172A;
+      --slate: #1E293B;
+      --blue: #2563EB;
+      --blue-hover: #1D4ED8;
+      --blue-soft: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --green: #16A34A;
+      --green-bg: #DCFCE7;
+      --green-text: #166534;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+      --subtle: #64748B;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--blue); }
+    .topbar {
+      background: #0B1222;
+      border-bottom: 1px solid #1E293B;
+      padding: 10px 20px;
+      font-size: 13px;
+      color: #94A3B8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar a {
+      color: #93C5FD;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .topbar a:hover { text-decoration: underline; }
+    header {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 40px 20px 44px;
+      text-align: center;
+      border-bottom: 4px solid var(--blue);
+    }
+    .pill {
+      display: inline-block;
+      background: var(--slate);
+      border: 1px solid var(--blue);
+      color: #93C5FD;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      margin: 0 auto 10px;
+      max-width: 780px;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.2;
+    }
+    header p {
+      margin: 0 auto 22px;
+      max-width: 680px;
+      color: #CBD5E1;
+      font-size: 16px;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--blue);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: var(--blue-hover); }
+    .btn:active { transform: translateY(1px); }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid #475569;
+      color: #F8FAFC;
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-light {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    .btn-light:hover { background: #DBEAFE; }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 32px 18px 56px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: var(--navy);
+      border-left: 4px solid var(--blue);
+      padding-left: 11px;
+    }
+    .section-title {
+      margin: 34px 0 14px;
+      font-size: 22px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin: 14px 0 6px;
+    }
+    label span.val-tag {
+      color: var(--blue);
+      font-weight: 800;
+      background: var(--blue-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #F8FAFC;
+      color: var(--navy);
+    }
+    input[type="number"]:focus, select:focus {
+      outline: 2px solid var(--blue);
+      background: #FFFFFF;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: #F1F5F9;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      border: 1px solid #E2E8F0;
+    }
+    .kpi.primary {
+      background: var(--blue-soft);
+      border-color: var(--blue-border);
+    }
+    .kpi .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .val {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 4px;
+    }
+    .kpi.primary .val { color: var(--blue); }
+    .note-box {
+      background: var(--green-bg);
+      color: var(--green-text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .workflow-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .badge-free {
+      display: inline-block;
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    .workflow-card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: var(--navy);
+    }
+    .workflow-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .stack-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: #334155;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #E2E8F0;
+    }
+    .pillar h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pillar ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .pillar li { margin-bottom: 7px; }
+    .cta-box {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      border: 1px solid #1E293B;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    }
+    .cta-box h3 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .cta-box p {
+      margin: 0;
+      color: #CBD5E1;
+      font-size: 14.5px;
+      max-width: 600px;
+    }
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 13px;
+      color: var(--subtle);
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    footer a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    footer a:hover { color: var(--blue); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <span><strong>Luna Microsystem</strong> &bull; Zero-Subscription Tools</span>
+    <div>
+      <a href="https://luna-microsystem.github.io/">All Tools</a> &middot;
+      <a href="https://github.com/luna-microsystem/n8n-ai-business-workflows-lite" target="_blank" rel="noopener">GitHub Repo</a> &middot;
+      <a href="https://satokiharu.gumroad.com/l/n8n-ai-boring-business-pack" target="_blank" rel="noopener">Full 15-Pack ($29)</a>
+    </div>
+  </nav>
+
+  <header>
+    <div class="pill">LUNA MICROSYSTEM &bull; FREE N8N LITE EDITION</div>
+    <h1>n8n AI &amp; Boring Business Workflows</h1>
+    <p>Stop paying $50+/mo for Zapier or bloated AI SaaS wrappers. Import plug-and-play n8n v1.x+ JSON workflows into your own self-hosted or Cloud instance — and pay only ~$2/mo in raw OpenAI tokens.</p>
+    <div class="hero-actions">
+      <a class="btn" href="https://satokiharu.gumroad.com/l/n8n-ai-boring-business-pack" target="_blank" rel="noopener">Get All 15 Workflows ($29 One-Time) &rarr;</a>
+      <a class="btn btn-outline" href="#free-workflows">Download 2 Free JSON Workflows</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <section class="card" aria-labelledby="calc-heading">
+        <h2 id="calc-heading">1. n8n Automation ROI Calculator</h2>
+        <p class="section-sub">Estimate how much manual ops time &amp; money you reclaim each year by automating invoicing, lead scoring, and inbox triage with <code>gpt-4o-mini</code>.</p>
+
+        <label for="hrs_inv">
+          Invoicing &amp; Receipt Entry (hrs/week)
+          <span class="val-tag" id="lbl_inv">3 hrs</span>
+        </label>
+        <input id="hrs_inv" type="range" min="0" max="15" step="0.5" value="3" oninput="calcROI()" />
+
+        <label for="hrs_lead">
+          Lead Qualification &amp; CRM Logging (hrs/week)
+          <span class="val-tag" id="lbl_lead">2.5 hrs</span>
+        </label>
+        <input id="hrs_lead" type="range" min="0" max="15" step="0.5" value="2.5" oninput="calcROI()" />
+
+        <label for="hrs_inbox">
+          Inbox Triage &amp; Draft Replies (hrs/week)
+          <span class="val-tag" id="lbl_inbox">2.5 hrs</span>
+        </label>
+        <input id="hrs_inbox" type="range" min="0" max="15" step="0.5" value="2.5" oninput="calcROI()" />
+
+        <div class="grid-2" style="margin: 12px 0 0; gap: 12px;">
+          <div>
+            <label for="rate" style="margin-top: 4px;">Hourly Value ($/hr)</label>
+            <input id="rate" type="number" min="10" max="500" step="5" value="65" oninput="calcROI()" />
+          </div>
+          <div>
+            <label for="eff" style="margin-top: 4px;">Automation Capture (%)</label>
+            <select id="eff" onchange="calcROI()">
+              <option value="0.7">70% (Conservative)</option>
+              <option value="0.8" selected>80% (Standard)</option>
+              <option value="0.9">90% (Full 15-Pack)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="res-heading">
+        <h2 id="res-heading">2. Annual Savings vs. Token Cost</h2>
+        <div class="kpi-grid">
+          <div class="kpi primary">
+            <div class="lbl">Annual Value Saved</div>
+            <div class="val" id="out_saved">$21,632</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Hours Reclaimed / Year</div>
+            <div class="val" id="out_hours">332.8 hrs</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Est. OpenAI gpt-4o-mini</div>
+            <div class="val" id="out_tokens">~$2 / mo</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Net Gain (After $29 Pack)</div>
+            <div class="val" id="out_net">$21,579</div>
+          </div>
+        </div>
+        <div class="note-box" id="out_summary">
+          At ~$2/mo (~$24/yr) in raw OpenAI tokens, your $29 one-time pack pays for itself in under 1 day of saved work.
+        </div>
+      </section>
+    </div>
+
+    <h2 class="section-title" id="free-workflows">
+      <span>Free Lite Workflows (Direct JSON Download)</span>
+      <span style="font-size: 13px; color: var(--subtle); font-weight: 600;">Import into n8n v1.x+ in 30 seconds</span>
+    </h2>
+    <div class="grid-2">
+      <article class="card workflow-card">
+        <div>
+          <span class="badge-free">Free Download #1</span>
+          <h3>01 &mdash; Invoice Email &rarr; Sheets &amp; Slack</h3>
+          <p>Watches an IMAP inbox for incoming invoices and receipts, extracts Vendor, Invoice #, Date, Tax, and Total via <code>gpt-4o-mini</code>, appends a clean row to Google Sheets, and triggers a Slack alert.</p>
+          <div class="stack-tags">
+            <span class="tag">IMAP</span>
+            <span class="tag">OpenAI gpt-4o-mini</span>
+            <span class="tag">Google Sheets</span>
+            <span class="tag">Slack</span>
+          </div>
+        </div>
+        <div>
+          <a class="btn btn-light" href="workflows/01_invoice_email_to_sheets.json" download="01_invoice_email_to_sheets.json">Download 01_invoice_email_to_sheets.json &darr;</a>
+        </div>
+      </article>
+
+      <article class="card workflow-card">
+        <div>
+          <span class="badge-free">Free Download #2</span>
+          <h3>06 &mdash; Inbound Lead Qualifier AI</h3>
+          <p>Receives form submissions via Webhook, scores each prospect 1&ndash;10 with a concise AI qualification brief, logs everything to Notion CRM, and alerts Slack immediately for Hot Leads (score &ge; 7).</p>
+          <div class="stack-tags">
+            <span class="tag">Webhook</span>
+            <span class="tag">OpenAI gpt-4o-mini</span>
+            <span class="tag">Notion CRM</span>
+            <span class="tag">Slack</span>
+          </div>
+        </div>
+        <div>
+          <a class="btn btn-light" href="workflows/06_inbound_lead_qualifier_ai.json" download="06_inbound_lead_qualifier_ai.json">Download 06_inbound_lead_qualifier_ai.json &darr;</a>
+        </div>
+      </article>
+    </div>
+
+    <h2 class="section-title">
+      <span>Full 15-Workflow Catalog Preview</span>
+      <span style="font-size: 13px; color: var(--blue); font-weight: 700;">Included in the $29 Full Pack</span>
+    </h2>
+    <div class="grid-3">
+      <div class="card pillar">
+        <h3>Finance &amp; Ops <span class="tag">5 Workflows</span></h3>
+        <ul>
+          <li><strong>01.</strong> Invoice Email &rarr; Sheets &amp; Slack <em>(Free)</em></li>
+          <li><strong>02.</strong> Stripe Payment &rarr; Notion &amp; Slack Alert</li>
+          <li><strong>03.</strong> Daily Cashflow &amp; Runway Digest</li>
+          <li><strong>04.</strong> AI Expense Categorizer (CSV/Sheet)</li>
+          <li><strong>05.</strong> Weekly Google Sheets JSON Backup</li>
+        </ul>
+      </div>
+      <div class="card pillar">
+        <h3>Lead Gen &amp; Sales <span class="tag">5 Workflows</span></h3>
+        <ul>
+          <li><strong>06.</strong> Inbound Lead Qualifier AI <em>(Free)</em></li>
+          <li><strong>07.</strong> AI Personalized Gmail Draft Reply</li>
+          <li><strong>08.</strong> Competitor Page Change Monitor</li>
+          <li><strong>09.</strong> RSS &rarr; LinkedIn &amp; X Post Drafts</li>
+          <li><strong>10.</strong> Stale CRM Lead Follow-Up Reminder</li>
+        </ul>
+      </div>
+      <div class="card pillar">
+        <h3>Productivity &amp; Inbox <span class="tag">5 Workflows</span></h3>
+        <ul>
+          <li><strong>11.</strong> AI Inbox Triage &amp; Auto-Draft</li>
+          <li><strong>12.</strong> Meeting Notes &rarr; Action Items</li>
+          <li><strong>13.</strong> Support Ticket Sentiment Router</li>
+          <li><strong>14.</strong> 8 AM Executive Daily Briefing</li>
+          <li><strong>15.</strong> Multi-RSS Industry Trend Digest</li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h3>Unlock All 15 Plug-and-Play n8n Workflows ($29 One-Time)</h3>
+        <p>Zero monthly subscription. Get all 15 production JSON files + built-in canvas Sticky Notes + printable Setup Guide. Run them forever on your own n8n Cloud or Docker server.</p>
+      </div>
+      <a class="btn" href="https://satokiharu.gumroad.com/l/n8n-ai-boring-business-pack" target="_blank" rel="noopener">Get Full 15-Pack ($29) &rarr;</a>
+    </section>
+  </main>
+
+  <footer>
+    Built by <strong>Haruto Satoki &mdash; Luna Microsystem</strong> &bull; MIT License (Lite Edition) &bull;
+    <a href="https://luna-microsystem.github.io/">Luna Microsystem Hub</a>
+  </footer>
+
+  <script>
+    function fmtUSD(n) {
+      return '$' + Math.round(n).toLocaleString('en-US');
+    }
+
+    function calcROI() {
+      var inv = parseFloat(document.getElementById('hrs_inv').value) || 0;
+      var lead = parseFloat(document.getElementById('hrs_lead').value) || 0;
+      var inbox = parseFloat(document.getElementById('hrs_inbox').value) || 0;
+      var rate = Math.max(0, parseFloat(document.getElementById('rate').value) || 0);
+      var eff = parseFloat(document.getElementById('eff').value) || 0.8;
+
+      document.getElementById('lbl_inv').textContent = inv + ' hrs';
+      document.getElementById('lbl_lead').textContent = lead + ' hrs';
+      document.getElementById('lbl_inbox').textContent = inbox + ' hrs';
+
+      var weeklyHrs = (inv + lead + inbox) * eff;
+      var annualHrs = weeklyHrs * 52;
+      var annualSaved = annualHrs * rate;
+
+      // gpt-4o-mini averages ~$0.15/1M input & $0.60/1M output tokens:
+      // typical SMB volume (hundreds of emails/leads/month) stays around ~$1.50 - $3/mo
+      var monthlyTokens = Math.max(1, Math.min(8, Math.round((inv + lead + inbox) * 0.25)));
+      if (monthlyTokens <= 2) monthlyTokens = 2;
+      var annualTokens = monthlyTokens * 12;
+      var netGain = Math.max(0, annualSaved - annualTokens - 29);
+
+      document.getElementById('out_saved').textContent = fmtUSD(annualSaved);
+      document.getElementById('out_hours').textContent = annualHrs.toFixed(1) + ' hrs';
+      document.getElementById('out_tokens').textContent = '~$' + monthlyTokens + ' / mo';
+      document.getElementById('out_net').textContent = fmtUSD(netGain);
+
+      var summaryEl = document.getElementById('out_summary');
+      if (annualSaved <= 0) {
+        summaryEl.textContent = 'Move the sliders above to estimate your annual time and cost savings.';
+      } else {
+        var dailyValue = annualSaved / 365;
+        var paybackDays = dailyValue > 0 ? Math.max(1, Math.ceil(29 / dailyValue)) : 1;
+        summaryEl.textContent =
+          'At ~$' + monthlyTokens + '/mo (' + fmtUSD(annualTokens) + '/yr) in OpenAI gpt-4o-mini API tokens, ' +
+          'the $29 one-time pack pays for itself in ~' + paybackDays + ' day' + (paybackDays > 1 ? 's' : '') + '.';
+      }
+    }
+
+    calcROI();
+  </script>
+</body>
+</html>
